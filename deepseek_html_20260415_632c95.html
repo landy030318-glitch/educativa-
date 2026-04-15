@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes"/>
+<meta name="description" content="Juego interactivo sobre valores e inclusión: ruleta, relacionar, completar frases y adivinanzas. Ideal para educación primaria."/>
+<title>Valores e Inclusión – Juego Didáctico Interactivo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;padding:1rem}
+#app{max-width:700px;margin:0 auto;background:#fff;border-radius:28px;padding:1.5rem;box-shadow:0 8px 32px rgba(0,0,0,0.18)}
+.screen{display:none}.screen.active{display:block}
+.big-title{font-size:28px;font-weight:800;text-align:center;margin-bottom:4px;background:linear-gradient(90deg,#f953c6,#b91d73);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{font-size:15px;color:#888;text-align:center;margin-bottom:1.2rem}
+.btn{cursor:pointer;border:none;border-radius:18px;padding:13px 32px;font-size:17px;font-weight:800;font-family:inherit;transition:transform 0.15s,opacity 0.15s;display:inline-block}
+.btn:active{transform:scale(0.95)}
+.btn-main{background:linear-gradient(90deg,#f953c6,#b91d73);color:#fff;box-shadow:0 4px 14px rgba(185,29,115,0.3)}
+.btn-main:hover{opacity:0.9}
+.btn-green{background:linear-gradient(90deg,#11998e,#38ef7d);color:#fff;box-shadow:0 4px 14px rgba(17,153,142,0.3)}
+.btn-blue{background:linear-gradient(90deg,#2193b0,#6dd5ed);color:#fff;box-shadow:0 4px 14px rgba(33,147,176,0.3)}
+.btn-orange{background:linear-gradient(90deg,#f7971e,#ffd200);color:#fff;box-shadow:0 4px 14px rgba(247,151,30,0.3)}
+.btn-reset{background:#f0f0f0;color:#555;border:1px solid #ddd;font-size:13px;padding:8px 18px;border-radius:10px;cursor:pointer;font-family:inherit}
+.btn-reset:hover{background:#e0e0e0}
+.activity-card{background:#f8f0ff;border-radius:20px;padding:1.2rem;margin-bottom:1rem;border:2px solid #e0c8ff;cursor:pointer;transition:transform 0.15s,box-shadow 0.15s}
+.activity-card:hover{transform:translateY(-3px);box-shadow:0 6px 20px rgba(118,75,162,0.2)}
+.activity-icon{font-size:36px;margin-bottom:6px}
+.activity-title{font-size:17px;font-weight:800;color:#5a189a}
+.activity-desc{font-size:13px;color:#888;margin-top:3px}
+.progress-bar{height:10px;background:#eee;border-radius:5px;margin-bottom:1.2rem;overflow:hidden}
+.progress-fill{height:100%;border-radius:5px;transition:width 0.4s}
+.section-title{font-size:20px;font-weight:800;color:#5a189a;margin-bottom:.8rem;display:flex;align-items:center;gap:8px}
+.instruction{background:#fff3e0;border-radius:14px;padding:.9rem 1.1rem;font-size:15px;color:#e65100;margin-bottom:1rem;font-weight:600;border-left:4px solid #ff9800}
+.feedback{font-size:18px;font-weight:800;text-align:center;min-height:36px;margin:0.8rem 0;border-radius:12px;padding:8px}
+.feedback.ok{background:#e8f5e9;color:#2e7d32}
+.feedback.nope{background:#ffebee;color:#c62828}
+.teacher-zone{margin-top:1.5rem;padding-top:1rem;border-top:1px solid #eee;text-align:center}
+.back-btn{background:none;border:none;color:#9c27b0;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:1rem;display:flex;align-items:center;gap:4px}
+.back-btn:hover{color:#6a0080}
+
+/* RULETA */
+#wheel-wrap{display:flex;flex-direction:column;align-items:center;margin-bottom:1rem}
+#wheel-canvas{border-radius:50%;border:6px solid #9c27b0;box-shadow:0 4px 20px rgba(156,39,176,0.3);background:#fff}
+#wheel-arrow{font-size:40px;margin:6px 0;line-height:1;color:#5a189a}
+#question-box{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border-radius:20px;padding:1.2rem 1.5rem;font-size:18px;font-weight:700;text-align:center;min-height:80px;display:flex;align-items:center;justify-content:center;margin-bottom:1rem;line-height:1.4;word-break:break-word}
+#spin-btn{margin-top:.5rem}
+
+/* RELACIONAR */
+.match-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem}
+.match-col{display:flex;flex-direction:column;gap:8px}
+.match-item{padding:11px 14px;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;text-align:center;transition:transform 0.15s,box-shadow 0.15s;border:3px solid transparent}
+.match-item:hover{transform:scale(1.03)}
+.match-item.word{background:#e3f2fd;color:#1565c0;border-color:#90caf9}
+.match-item.meaning{background:#f3e5f5;color:#6a1b9a;border-color:#ce93d8}
+.match-item.selected{box-shadow:0 0 0 4px #ffd600;transform:scale(1.06)}
+.match-item.matched{opacity:0.6;cursor:default;border-color:#4caf50;background:#e8f5e9;color:#1b5e20}
+.match-item.wrong-flash{animation:wrongFlash 0.5s ease}
+@keyframes wrongFlash{0%,100%{background:inherit}50%{background:#ffcdd2}}
+
+/* COMPLETAR */
+.sentence-wrap{background:#f8f0ff;border-radius:16px;padding:1rem 1.2rem;margin-bottom:10px;font-size:17px;font-weight:600;color:#4a148c;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.blank-input{border:none;border-bottom:3px solid #9c27b0;background:transparent;font-size:17px;font-weight:700;color:#6a0080;width:140px;outline:none;padding:2px 4px;font-family:inherit;text-align:center}
+.blank-input.correct-input{border-bottom-color:#4caf50;color:#2e7d32}
+.blank-input.wrong-input{border-bottom-color:#f44336;color:#c62828;animation:wrongFlash 0.5s}
+.check-sentence-btn{background:#9c27b0;color:#fff;border:none;border-radius:10px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-left:8px}
+.check-sentence-btn:hover{background:#6a0080}
+
+/* ADIVINANZA */
+.riddle-card{background:linear-gradient(135deg,#e0f7fa,#b2ebf2);border-radius:20px;padding:1.3rem 1.5rem;margin-bottom:1rem;border:2px solid #80deea}
+.riddle-text{font-size:17px;font-weight:700;color:#006064;margin-bottom:.8rem;line-height:1.5;white-space:pre-line}
+.riddle-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.riddle-opt{cursor:pointer;background:#fff;border:2px solid #80deea;border-radius:14px;padding:10px 6px;font-size:15px;font-weight:700;color:#006064;text-align:center;transition:background 0.15s;font-family:inherit}
+.riddle-opt:hover{background:#e0f7fa}
+.riddle-opt.correct{background:#e8f5e9;border-color:#4caf50;color:#1b5e20}
+.riddle-opt.wrong{background:#ffebee;border-color:#f44336;color:#c62828}
+
+/* CELEBRACIÓN */
+.celebrate-overlay{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;display:flex;align-items:center;justify-content:center}
+.celebrate-emoji{font-size:90px;animation:bigPop 0.9s ease forwards}
+@keyframes bigPop{0%{transform:scale(0) rotate(-30deg);opacity:1}65%{transform:scale(1.5) rotate(15deg);opacity:1}100%{transform:scale(0);opacity:0}}
+
+/* PANTALLA FINAL */
+.end-stars{font-size:44px;text-align:center;margin:1rem 0;letter-spacing:4px}
+.score-row{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:1.5rem}
+.score-card{background:#f3e5f5;border-radius:16px;padding:12px 18px;text-align:center;min-width:80px}
+.score-num{font-size:26px;font-weight:800;color:#6a1b9a}
+.score-lbl{font-size:12px;color:#9c27b0;font-weight:700}
+.congrats-box{background:linear-gradient(135deg,#ffecd2,#fcb69f);border-radius:20px;padding:1.2rem;text-align:center;font-size:16px;font-weight:700;color:#bf360c;margin-bottom:1.2rem}
+
+@media(max-width:480px){.match-grid{grid-template-columns:1fr}.riddle-options{grid-template-columns:1fr}.blank-input{width:110px}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- INTRO -->
+<div id="screen-intro" class="screen active">
+  <div style="text-align:center;font-size:56px;margin-bottom:.5rem">🌈</div>
+  <div class="big-title">Valores e Inclusión</div>
+  <div class="subtitle">¡Aprende jugando con tus compañeros!</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.2rem">
+    <div class="activity-card" onclick="goTo('screen-act1')">
+      <div class="activity-icon">🎡</div>
+      <div class="activity-title">Ruleta de la Inclusión</div>
+      <div class="activity-desc">Gira y responde</div>
+    </div>
+    <div class="activity-card" onclick="goTo('screen-act2')">
+      <div class="activity-icon">🔗</div>
+      <div class="activity-title">Relaciona y Aprende</div>
+      <div class="activity-desc">Une cada palabra</div>
+    </div>
+    <div class="activity-card" onclick="goTo('screen-act3')">
+      <div class="activity-icon">✏️</div>
+      <div class="activity-title">Completa la Frase</div>
+      <div class="activity-desc">Escribe la palabra</div>
+    </div>
+    <div class="activity-card" onclick="goTo('screen-act4')">
+      <div class="activity-icon">🔮</div>
+      <div class="activity-title">Adivina el Valor</div>
+      <div class="activity-desc">Lee y adivina</div>
+    </div>
+  </div>
+  <div style="text-align:center">
+    <button class="btn btn-main" onclick="startAll()">¡Jugar todas las actividades! 🚀</button>
+  </div>
+  <div class="teacher-zone">
+    <button class="btn-reset" onclick="resetAll()">🔄 Reiniciar (maestra)</button>
+  </div>
+</div>
+
+<!-- ACT 1: RULETA -->
+<div id="screen-act1" class="screen">
+  <button class="back-btn" onclick="goTo('screen-intro')">← Volver al menú</button>
+  <div class="progress-bar"><div class="progress-fill" style="width:25%;background:linear-gradient(90deg,#f953c6,#b91d73)"></div></div>
+  <div class="section-title">🎡 Ruleta de la Inclusión</div>
+  <div class="instruction">🎯 Gira la ruleta y responde con sinceridad cada pregunta.</div>
+  <div id="wheel-wrap">
+    <div id="wheel-arrow">▼</div>
+    <canvas id="wheel-canvas" width="280" height="280"></canvas>
+  </div>
+  <div id="question-box">¡Gira la ruleta para ver tu pregunta! 🎡</div>
+  <div style="text-align:center;margin-bottom:1rem">
+    <button class="btn btn-orange" id="spin-btn" onclick="spinWheel()">🎡 ¡Girar!</button>
+  </div>
+  <div style="text-align:center">
+    <button class="btn btn-main" onclick="goTo('screen-act2')">Siguiente actividad ➜</button>
+  </div>
+  <div class="teacher-zone">
+    <button class="btn-reset" onclick="resetAll()">🔄 Reiniciar (maestra)</button>
+  </div>
+</div>
+
+<!-- ACT 2: RELACIONAR -->
+<div id="screen-act2" class="screen">
+  <button class="back-btn" onclick="goTo('screen-intro')">← Volver al menú</button>
+  <div class="progress-bar"><div class="progress-fill" style="width:50%;background:linear-gradient(90deg,#2193b0,#6dd5ed)"></div></div>
+  <div class="section-title">🔗 Relaciona y Aprende</div>
+  <div class="instruction">🎯 Toca una palabra y luego su significado para unirlos.</div>
+  <div id="match-container"></div>
+  <div class="feedback" id="fb2"></div>
+  <div style="text-align:center;margin-top:.5rem">
+    <button class="btn btn-blue" onclick="buildMatch()">🔁 Reiniciar juego</button>
+  </div>
+  <div class="teacher-zone">
+    <button class="btn-reset" onclick="resetAll()">🔄 Reiniciar todo (maestra)</button>
+  </div>
+</div>
+
+<!-- ACT 3: COMPLETAR -->
+<div id="screen-act3" class="screen">
+  <button class="back-btn" onclick="goTo('screen-intro')">← Volver al menú</button>
+  <div class="progress-bar"><div class="progress-fill" style="width:75%;background:linear-gradient(90deg,#11998e,#38ef7d)"></div></div>
+  <div class="section-title">✏️ Completa la Frase</div>
+  <div class="instruction">🎯 Escribe la palabra que completa cada frase correctamente.</div>
+  <div id="sentences-container"></div>
+  <div class="feedback" id="fb3"></div>
+  <div style="text-align:center;margin-top:.5rem">
+    <button class="btn btn-green" onclick="checkAllSentences()">Comprobar todas ✓</button>
+  </div>
+  <div class="teacher-zone">
+    <button class="btn-reset" onclick="resetAll()">🔄 Reiniciar (maestra)</button>
+  </div>
+</div>
+
+<!-- ACT 4: ADIVINANZA -->
+<div id="screen-act4" class="screen">
+  <button class="back-btn" onclick="goTo('screen-intro')">← Volver al menú</button>
+  <div class="progress-bar"><div class="progress-fill" style="width:100%;background:linear-gradient(90deg,#f7971e,#ffd200)"></div></div>
+  <div class="section-title">🔮 Adivina el Valor</div>
+  <div class="instruction">🎯 Lee la adivinanza y elige la respuesta correcta.</div>
+  <div id="riddles-container"></div>
+  <div class="feedback" id="fb4"></div>
+  <div style="text-align:center;margin-top:.5rem" id="end-btn-wrap" style="display:none">
+    <button class="btn btn-main" onclick="showEnd()">Ver mis resultados 🏆</button>
+  </div>
+  <div class="teacher-zone">
+    <button class="btn-reset" onclick="resetAll()">🔄 Reiniciar (maestra)</button>
+  </div>
+</div>
+
+<!-- PANTALLA FINAL -->
+<div id="screen-end" class="screen">
+  <div style="text-align:center;font-size:60px;margin-bottom:.5rem">🏆</div>
+  <div class="big-title">¡Lo lograste!</div>
+  <div class="end-stars" id="end-stars"></div>
+  <div class="score-row" id="end-scores"></div>
+  <div class="congrats-box">
+    Recuerda: <b>Incluir, respetar y ayudar</b> son los valores más importantes. ¡Tú puedes hacerlo! 🌈❤️
+  </div>
+  <div style="text-align:center">
+    <button class="btn btn-main" onclick="resetAll()">Jugar otra vez 🔄</button>
+  </div>
+  <div class="teacher-zone">
+    <button class="btn-reset" onclick="resetAll()">🔄 Reiniciar (maestra)</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ── NAVEGACIÓN Y ESTADO GLOBAL ──
+let scores = { act2: 0, act3: 0, act4: 0 };
+let mode = 'free';   // 'guided' o 'free'
+
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (id === 'screen-act2') buildMatch();
+  if (id === 'screen-act3') buildSentences();
+  if (id === 'screen-act4') buildRiddles();
+}
+
+function startAll() {
+  mode = 'guided';
+  goTo('screen-act1');
+}
+
+function resetAll() {
+  scores = { act2: 0, act3: 0, act4: 0 };
+  mode = 'free';
+  goTo('screen-intro');
+}
+
+// ── RULETA ──
+const questions = [
+  '¿Cómo te sentirías si no te dejan participar en un juego?',
+  '¿Qué puedes hacer para incluir a un compañero?',
+  '¿Por qué es importante respetar a los demás?',
+  '¿Qué harías si ves a alguien solo en el recreo?',
+  '¿Todos somos iguales o diferentes? ¿Por qué?',
+  '¿Cómo puedes ayudar a un compañero que lo necesita?',
+  '¿Qué significa la palabra inclusión?',
+  'Di una acción que promueva el respeto.'
+];
+const wheelColors = ['#f953c6', '#f7971e', '#11998e', '#2193b0', '#b91d73', '#ffd200', '#764ba2', '#38ef7d'];
+let spinning = false, currentAngle = 0;
+
+function drawWheel(angle) {
+  const canvas = document.getElementById('wheel-canvas');
+  const ctx = canvas.getContext('2d');
+  const cx = 140, cy = 140, r = 130;
+  const n = questions.length;
+  const slice = (2 * Math.PI) / n;
+  ctx.clearRect(0, 0, 280, 280);
+  for (let i = 0; i < n; i++) {
+    const start = angle + i * slice;
+    const end = start + slice;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, start, end); ctx.closePath();
+    ctx.fillStyle = wheelColors[i]; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(start + slice / 2);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.font = 'bold 14px "Segoe UI", Arial, sans-serif';
+    ctx.fillText((i + 1) + '', r - 12, 6); ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(cx, cy, 24, 0, 2 * Math.PI);
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#9c27b0'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#6a0080'; ctx.font = 'bold 18px "Segoe UI", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('🎡', cx, cy);
+}
+drawWheel(0);
+
+function spinWheel() {
+  if (spinning) return;
+  spinning = true;
+  document.getElementById('spin-btn').disabled = true;
+  document.getElementById('question-box').textContent = '✨ Girando... ✨';
+  const extraSpins = (5 + Math.random() * 5) * 2 * Math.PI;
+  const targetAngle = currentAngle + extraSpins;
+  const duration = 2800;
+  const startTime = performance.now();
+  function animate(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(elapsed / duration, 1);
+    const ease = 1 - Math.pow(1 - t, 3);
+    const a = currentAngle + ease * (targetAngle - currentAngle);
+    drawWheel(a);
+    if (t < 1) requestAnimationFrame(animate);
+    else {
+      currentAngle = targetAngle % (2 * Math.PI);
+      drawWheel(currentAngle);
+      spinning = false;
+      document.getElementById('spin-btn').disabled = false;
+      const slice = (2 * Math.PI) / questions.length;
+      const normalized = ((-currentAngle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+      let idx = Math.floor(normalized / slice) % questions.length;
+      document.getElementById('question-box').textContent = questions[idx];
+      showCelebration('🎡');
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+// ── RELACIONAR ──
+const pairs = [
+  { word: 'Respeto', meaning: 'Escuchar y valorar a los demás' },
+  { word: 'Inclusión', meaning: 'Todos participan sin importar las diferencias' },
+  { word: 'Paz', meaning: 'Vivir sin peleas' },
+  { word: 'Diálogo', meaning: 'Hablar y escuchar con atención' },
+  { word: 'Empatía', meaning: 'Ponerse en el lugar del otro' }
+];
+let selectedWord = null, selectedMeaning = null, matchedPairs = 0;
+
+function buildMatch() {
+  scores.act2 = 0;
+  matchedPairs = 0;
+  selectedWord = null; selectedMeaning = null;
+  const shuffledMeanings = [...pairs].sort(() => Math.random() - 0.5);
+  const container = document.getElementById('match-container');
+  container.innerHTML = '<div class="match-grid"><div class="match-col" id="words-col"></div><div class="match-col" id="meanings-col"></div></div>';
+  const wc = document.getElementById('words-col');
+  const mc = document.getElementById('meanings-col');
+  pairs.forEach(p => {
+    const w = document.createElement('div');
+    w.className = 'match-item word'; w.textContent = p.word; w.dataset.word = p.word;
+    w.onclick = () => selectWord(w); wc.appendChild(w);
+  });
+  shuffledMeanings.forEach(p => {
+    const m = document.createElement('div');
+    m.className = 'match-item meaning'; m.textContent = p.meaning; m.dataset.meaning = p.meaning;
+    m.onclick = () => selectMeaning(m); mc.appendChild(m);
+  });
+  document.getElementById('fb2').innerHTML = '';
+  document.getElementById('fb2').className = 'feedback';
+}
+
+function selectWord(el) {
+  if (el.classList.contains('matched')) return;
+  document.querySelectorAll('.match-item.word').forEach(w => w.classList.remove('selected'));
+  el.classList.add('selected'); selectedWord = el;
+  if (selectedMeaning) checkMatch();
+}
+function selectMeaning(el) {
+  if (el.classList.contains('matched')) return;
+  document.querySelectorAll('.match-item.meaning').forEach(m => m.classList.remove('selected'));
+  el.classList.add('selected'); selectedMeaning = el;
+  if (selectedWord) checkMatch();
+}
+function checkMatch() {
+  const pair = pairs.find(p => p.word === selectedWord.dataset.word);
+  const correct = pair && pair.meaning === selectedMeaning.dataset.meaning;
+  if (correct) {
+    selectedWord.classList.add('matched'); selectedMeaning.classList.add('matched');
+    selectedWord.classList.remove('selected'); selectedMeaning.classList.remove('selected');
+    matchedPairs++; scores.act2++;
+    showCelebration('⭐');
+    const fb = document.getElementById('fb2');
+    fb.className = 'feedback ok'; fb.innerHTML = '✅ ¡Correcto! Sigue así.';
+    if (matchedPairs === pairs.length) {
+      fb.innerHTML = '🎉 ¡Excelente! Relacionaste todos los valores. 🎉';
+      if (mode === 'guided') setTimeout(() => goTo('screen-act3'), 1500);
+    }
+  } else {
+    selectedWord.classList.add('wrong-flash'); selectedMeaning.classList.add('wrong-flash');
+    setTimeout(() => {
+      selectedWord.classList.remove('wrong-flash', 'selected');
+      selectedMeaning.classList.remove('wrong-flash', 'selected');
+    }, 500);
+    const fb = document.getElementById('fb2');
+    fb.className = 'feedback nope'; fb.innerHTML = '❌ No coinciden, intenta de nuevo.';
+  }
+  selectedWord = null; selectedMeaning = null;
+}
+
+// ── COMPLETAR FRASES ──
+const sentencesData = [
+  { before: 'En mi escuela todos somos', after: '', answer: 'importantes' },
+  { before: 'Para convivir en paz debemos', after: '', answer: 'respetar' },
+  { before: 'Escuchar a los demás es una forma de', after: '', answer: 'dialogar' },
+  { before: 'Ser amable es una forma de', after: '', answer: 'incluir' },
+  { before: 'Cuando ayudo a otros practico la', after: '', answer: 'empatía' }
+];
+
+function buildSentences() {
+  scores.act3 = 0;
+  const container = document.getElementById('sentences-container');
+  container.innerHTML = '';
+  sentencesData.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'sentence-wrap';
+    div.innerHTML = `<span>${s.before}</span> <input class="blank-input" id="inp-${i}" type="text" placeholder="..." autocomplete="off"/> <span>${s.after}</span>`;
+    container.appendChild(div);
+  });
+  document.getElementById('fb3').innerHTML = '';
+  document.getElementById('fb3').className = 'feedback';
+}
+
+function checkAllSentences() {
+  let correctCount = 0;
+  sentencesData.forEach((s, i) => {
+    const input = document.getElementById('inp-' + i);
+    const userVal = input.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const ans = s.answer.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (userVal === ans) {
+      input.classList.add('correct-input'); input.classList.remove('wrong-input');
+      correctCount++;
+    } else {
+      input.classList.add('wrong-input'); input.classList.remove('correct-input');
+    }
+  });
+  scores.act3 = correctCount;
+  const fb = document.getElementById('fb3');
+  if (correctCount === sentencesData.length) {
+    fb.className = 'feedback ok'; fb.innerHTML = '🌟 ¡Perfecto! Has completado todas las frases. 🌟';
+    showCelebration('📖');
+    if (mode === 'guided') setTimeout(() => goTo('screen-act4'), 1600);
+  } else {
+    fb.className = 'feedback nope'; fb.innerHTML = `📝 ${correctCount} de ${sentencesData.length} correctas. Revisa las rojas y vuelve a intentar.`;
+  }
+}
+
+// ── ADIVINANZA ──
+const riddlesData = [
+  { text: 'Soy algo que todos debemos practicar,\nescucho, respeto y dejo hablar.\n¿Quién soy?', options: ['Respeto', 'Diálogo', 'Paz'], answer: 'Diálogo' },
+  { text: 'Ayudo a otros sin mirar,\ncómo son o de dónde están.\n¿Quién soy?', options: ['Empatía', 'Inclusión', 'Amistad'], answer: 'Inclusión' },
+  { text: 'Trato bien a los demás,\naunque piensen diferente.\n¿Quién soy?', options: ['Respeto', 'Diálogo', 'Paz'], answer: 'Respeto' }
+];
+let riddlesAnswered = 0;
+
+function buildRiddles() {
+  scores.act4 = 0;
+  riddlesAnswered = 0;
+  const container = document.getElementById('riddles-container');
+  container.innerHTML = '';
+  riddlesData.forEach((r, idx) => {
+    const card = document.createElement('div');
+    card.className = 'riddle-card';
+    card.id = `riddle-${idx}`;
+    const optsHtml = r.options.map(opt => `<button class="riddle-opt" data-opt="${opt}" onclick="answerRiddle(${idx}, '${opt.replace(/'/g, "\\'")}', this)">${opt}</button>`).join('');
+    card.innerHTML = `<div class="riddle-text">${r.text.replace(/\n/g, '<br/>')}</div><div class="riddle-options">${optsHtml}</div><div class="riddle-feedback" id="rf-${idx}" style="font-size:15px;font-weight:700;text-align:center;margin-top:8px;min-height:24px"></div>`;
+    container.appendChild(card);
+  });
+  document.getElementById('fb4').innerHTML = '';
+  document.getElementById('fb4').className = 'feedback';
+  const endWrap = document.getElementById('end-btn-wrap');
+  if (endWrap) endWrap.style.display = 'none';
+}
+
+function answerRiddle(idx, chosen, btn) {
+  const riddle = riddlesData[idx];
+  const btns = document.querySelectorAll(`#riddle-${idx} .riddle-opt`);
+  btns.forEach(b => b.onclick = null);
+  const feedbackDiv = document.getElementById(`rf-${idx}`);
+  if (chosen === riddle.answer) {
+    btn.classList.add('correct');
+    feedbackDiv.style.color = '#2e7d32'; feedbackDiv.innerHTML = '✅ ¡Correcto! +1 punto.';
+    scores.act4++;
+    showCelebration('🔮');
+  } else {
+    btn.classList.add('wrong');
+    btns.forEach(b => { if (b.textContent === riddle.answer) b.classList.add('correct'); });
+    feedbackDiv.style.color = '#c62828'; feedbackDiv.innerHTML = `❌ La respuesta era: ${riddle.answer}. ¡Sigue aprendiendo!`;
+  }
+  riddlesAnswered++;
+  if (riddlesAnswered === riddlesData.length) {
+    const endWrap = document.getElementById('end-btn-wrap');
+    if (endWrap) endWrap.style.display = 'block';
+    if (mode === 'guided') setTimeout(() => showEnd(), 900);
+  }
+}
+
+function showEnd() {
+  const maxRel = pairs.length;
+  const maxComp = sentencesData.length;
+  const maxRid = riddlesData.length;
+  const total = scores.act2 + scores.act3 + scores.act4;
+  const maxTotal = maxRel + maxComp + maxRid;
+  const percent = total / maxTotal;
+  let starsCount = percent >= 0.85 ? 5 : percent >= 0.7 ? 4 : percent >= 0.5 ? 3 : 2;
+  document.getElementById('end-stars').innerHTML = '⭐'.repeat(starsCount);
+  document.getElementById('end-scores').innerHTML = `
+    <div class="score-card"><div class="score-num">${scores.act2}/${maxRel}</div><div class="score-lbl">Relacionar</div></div>
+    <div class="score-card"><div class="score-num">${scores.act3}/${maxComp}</div><div class="score-lbl">Completar</div></div>
+    <div class="score-card"><div class="score-num">${scores.act4}/${maxRid}</div><div class="score-lbl">Adivinar</div></div>
+  `;
+  goTo('screen-end');
+}
+
+function showCelebration(emoji) {
+  const overlay = document.createElement('div');
+  overlay.className = 'celebrate-overlay';
+  overlay.innerHTML = `<span class="celebrate-emoji">${emoji}</span>`;
+  document.body.appendChild(overlay);
+  setTimeout(() => overlay.remove(), 900);
+}
+</script>
+</body>
+</html>
